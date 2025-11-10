@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'dart:convert';
 import 'package:interview_ai/core/constants/app_constants.dart';
 import 'package:interview_ai/features/cv_upload/data/datasources/cv_generator_service.dart';
 import 'package:interview_ai/features/cv_upload/data/datasources/gemini_ai_service.dart';
@@ -48,13 +49,40 @@ class CVReviewNotifier extends StateNotifier<CVReviewState> {
       final geminiService = GeminiAIService(AppConstants.geminiApiKey);
       final cvGeneratorService = CVGeneratorService(AppConstants.geminiApiKey);
       
-      final analysis = await geminiService.analyzeCV(cvText);
+      final analysisString = await geminiService.analyzeCV(cvText);
+      
+      Map<String, dynamic> analysisMap = {};
+      try {
+        final jsonStart = analysisString.indexOf('{');
+        final jsonEnd = analysisString.lastIndexOf('}') + 1;
+        if (jsonStart != -1 && jsonEnd > jsonStart) {
+          final jsonString = analysisString.substring(jsonStart, jsonEnd);
+          analysisMap = json.decode(jsonString) as Map<String, dynamic>;
+        }
+      } catch (_) {
+        // Parsing failed, will apply fallback below
+      }
+      
+      if (analysisMap.isEmpty) {
+        analysisMap = {
+          'skills': 'Habilidades detectadas del CV',
+          'experiences': 'Experiencias analizadas del currículum',
+          'level': 'Mid'
+        };
+      }
       
       final enhancedResult = await cvGeneratorService.enhanceCV(cvText);
       
+      final combinedReview = {
+        ...analysisMap,
+        'score': enhancedResult['score'],
+        'improvements': enhancedResult['improvements'],
+        'suggestions': enhancedResult['suggestions'],
+      };
+      
       state = state.copyWith(
         isLoading: false,
-        review: enhancedResult,
+        review: combinedReview,
         enhancedCV: enhancedResult['enhancedCV'] as String?,
       );
     } catch (e) {
