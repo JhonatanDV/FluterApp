@@ -6,6 +6,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:interview_ai/core/constants/app_constants.dart';
 import 'package:interview_ai/core/providers/app_providers.dart';
 import 'package:interview_ai/core/providers/language_provider.dart';
+import 'package:interview_ai/core/providers/theme_provider.dart';
 import 'package:interview_ai/features/auth/presentation/providers/auth_provider.dart';
 import 'package:interview_ai/features/interview/presentation/providers/interview_provider.dart';
 import 'package:interview_ai/features/evaluation/presentation/providers/evaluation_provider.dart';
@@ -40,6 +41,7 @@ class MyApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final authState = ref.watch(authStateProvider);
     final locale = ref.watch(languageProvider);
+    final themeMode = ref.watch(themeProvider);
 
     final router = GoRouter(
       initialLocation: '/',
@@ -105,6 +107,7 @@ class MyApp extends ConsumerWidget {
       title: 'InterviewAI',
       debugShowCheckedModeBanner: false,
       locale: locale,
+      themeMode: themeMode,
       localizationsDelegates: [
         AppLocalizations.delegate,
         GlobalMaterialLocalizations.delegate,
@@ -115,55 +118,8 @@ class MyApp extends ConsumerWidget {
         Locale('en'),
         Locale('es'),
       ],
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(
-          seedColor: Colors.blue,
-          brightness: Brightness.light,
-        ),
-        useMaterial3: true,
-        appBarTheme: const AppBarTheme(
-          centerTitle: true,
-          elevation: 0,
-          titleTextStyle: TextStyle(
-            color: Colors.white,
-            fontSize: 20,
-            fontWeight: FontWeight.w600,
-          ),
-          iconTheme: IconThemeData(color: Colors.white),
-        ),
-        cardTheme: CardThemeData(
-          elevation: 3,
-          shadowColor: Colors.blue.withOpacity(0.1),
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-        ),
-        elevatedButtonTheme: ElevatedButtonThemeData(
-          style: ElevatedButton.styleFrom(
-            elevation: 2,
-            shadowColor: Colors.blue.withOpacity(0.3),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(12),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-          ),
-        ),
-        inputDecorationTheme: InputDecorationTheme(
-          border: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-          ),
-          focusedBorder: OutlineInputBorder(
-            borderRadius: BorderRadius.circular(12),
-            borderSide: const BorderSide(color: Colors.blue, width: 2),
-          ),
-          filled: true,
-          fillColor: Colors.grey.shade50,
-        ),
-        floatingActionButtonTheme: const FloatingActionButtonThemeData(
-          backgroundColor: Colors.blue,
-          foregroundColor: Colors.white,
-        ),
-      ),
+      theme: AppTheme.lightTheme,
+      darkTheme: AppTheme.darkTheme,
       routerConfig: router,
     );
   }

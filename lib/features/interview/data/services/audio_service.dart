@@ -40,13 +40,19 @@ class AudioService {
     return speechAvailable;
   }
 
-  Future<String?> listenForSpeech() async {
+  Future<String?> listenForSpeech({
+    Duration? listenDuration,
+    Duration? pauseDuration,
+  }) async {
     if (!_speechToText.isAvailable) {
       return null;
     }
 
     String recognizedText = '';
     bool hasFinalResult = false;
+
+    final actualListenDuration = listenDuration ?? const Duration(seconds: 30);
+    final actualPauseDuration = pauseDuration ?? const Duration(seconds: 5);
 
     await _speechToText.listen(
       onResult: (result) {
@@ -55,13 +61,14 @@ class AudioService {
           hasFinalResult = true;
         }
       },
-      listenFor: const Duration(seconds: 10),
-      pauseFor: const Duration(seconds: 2), // Reduced pause time
+      listenFor: actualListenDuration,
+      pauseFor: actualPauseDuration,
       partialResults: true,
-      localeId: 'es_ES', // Changed to Spanish
+      localeId: 'es_ES',
+      cancelOnError: false,
+      listenMode: stt.ListenMode.confirmation,
     );
 
-    // Wait for either final result or timeout
     final completer = Completer<void>();
     Timer? timeoutTimer;
 
@@ -72,7 +79,6 @@ class AudioService {
       }
     }
 
-    // Check every 500ms for completion
     Timer.periodic(const Duration(milliseconds: 500), (timer) {
       checkCompletion();
       if (completer.isCompleted) {
@@ -80,8 +86,7 @@ class AudioService {
       }
     });
 
-    // Timeout after 10 seconds
-    timeoutTimer = Timer(const Duration(seconds: 10), () {
+    timeoutTimer = Timer(actualListenDuration + const Duration(seconds: 2), () {
       completer.complete();
     });
 
@@ -89,6 +94,31 @@ class AudioService {
     await _speechToText.stop();
 
     return recognizedText.isNotEmpty ? recognizedText : null;
+  }
+  
+  Future<void> startContinuousListening({
+    required Function(String) onResult,
+    Duration? pauseDuration,
+  }) async {
+    if (!_speechToText.isAvailable) {
+      return;
+    }
+
+    _isListening = true;
+
+    await _speechToText.listen(
+      onResult: (result) {
+        if (result.recognizedWords.isNotEmpty) {
+          onResult(result.recognizedWords);
+        }
+      },
+      listenFor: const Duration(minutes: 5),
+      pauseFor: pauseDuration ?? const Duration(seconds: 5),
+      partialResults: true,
+      localeId: 'es_ES',
+      cancelOnError: false,
+      listenMode: stt.ListenMode.confirmation,
+    );
   }
 
   Future<void> speak(String text) async {

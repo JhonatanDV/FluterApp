@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:interview_ai/core/providers/app_providers.dart';
 import 'package:interview_ai/core/providers/language_provider.dart';
+import 'package:interview_ai/core/providers/theme_provider.dart';
 import 'package:interview_ai/features/auth/presentation/providers/auth_provider.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
@@ -21,6 +22,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   Widget build(BuildContext context) {
     final currentUser = ref.watch(currentUserProvider);
     final currentLocale = ref.watch(languageProvider);
+    final themeMode = ref.watch(themeProvider);
+    final isDarkMode = themeMode == ThemeMode.dark;
     final screenSize = MediaQuery.of(context).size;
     final isSmallScreen = screenSize.width < 600;
     final isMediumScreen = screenSize.width >= 600 && screenSize.width < 1200;
@@ -166,6 +169,19 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                         _voiceEnabled = value;
                       });
                     },
+                  ),
+                  const Divider(),
+                  SwitchListTile(
+                    title: const Text('Dark Mode'),
+                    subtitle: const Text('Switch between light and dark theme'),
+                    value: isDarkMode,
+                    onChanged: (value) {
+                      ref.read(themeProvider.notifier).toggleTheme();
+                    },
+                    secondary: Icon(
+                      isDarkMode ? Icons.dark_mode : Icons.light_mode,
+                      color: Theme.of(context).primaryColor,
+                    ),
                   ),
                   const Divider(),
                   ListTile(
