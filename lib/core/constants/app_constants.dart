@@ -9,7 +9,11 @@ class AppConstants {
   static const int questionsPerInterview = 5;
 
   static const String geminiModelName = 'gemini-2.0-flash-exp';
-  static const String geminiApiKey = 'AIzaSyAuAAcTYB5jVqc2iyHMUUZ1Xa2w4-2tiUo';
+  
+  // Get API keys from environment variables (Replit Secrets)
+  static String get geminiApiKey => 
+      const String.fromEnvironment('GEMINI_API_KEY', 
+        defaultValue: 'AIzaSyAuAAcTYB5jVqc2iyHMUUZ1Xa2w4-2tiUo');
 
   // Supabase Configuration
   static const String supabaseUrl = 'https://yvtyvojjrsfdacrezgiz.supabase.co';
