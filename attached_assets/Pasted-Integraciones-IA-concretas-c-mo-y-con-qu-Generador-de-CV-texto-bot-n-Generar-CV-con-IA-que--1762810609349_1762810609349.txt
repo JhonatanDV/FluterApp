@@ -1,0 +1,80 @@
+Integraciones IA concretas (cómo y con qué)
+
+Generador de CV (texto): botón “Generar CV con IA” que manda datos/persona → /api/ai/generate-cv → devuelve texto estructurado → rellenar campos del formulario.
+
+Revisión automática de CV: enviar texto a /api/ai/analyze-cv → recibir secciones con score y sugerencias; mostrar tarjetas con highlights y “aplicar sugerencia” botón que edita el CV.
+
+Entrevistas simuladas (voz): backend genera pregunta (IA). Flutter: reproduce texto con flutter_tts, muestra la pregunta, graba respuesta con flutter_sound, envía audio al proxy → proxy transcribe y evalúa con IA → muestra score y feedback.
+
+Generar portafolio visual: subir imágenes + descripciones → /api/ai/generate-portfolio → IA crea layout/descripcion, mostrar preview y exportar PDF.
+
+Video presentación automatizada: app graba vídeo (camera), backend genera guion/resumen con IA, app sugiere tomas y edita.
+
+6) UI/UX en Flutter (sugerencias)
+
+Material 3 + AnimatedSwitcher, Lottie para microinteracciones (feedback de IA).
+
+Pantalla de configuración: CV selector (dropdown con mini-previews), campo cargo/empresa, botones IA (Generar / Revisar).
+
+Interview screen: chat-like, burbujas, TTS para preguntas, botón grabar grande con animación de pulso.
+
+Results: tarjetas con score, gráficos sencillos (sparkline) y CTA (Improves, Practicar, Compartir).
+
+Modo oscuro/temas, accesibilidad, tipografías claras.
+
+7) Ideas “locas” pero realizables (para destacar)
+
+Análisis de voz: medir confianza, pausas y velocidad; dar puntuación de “presencia” o “confianza” (usar features acústicas via tflite o enviar a IA).
+
+Modo entrevista adaptativo: IA ajusta la dificultad y tipo de preguntas según desempeño en tiempo real.
+
+CV en video: generar un CV en formato video automáticamente a partir del texto y fotos (IA genera guion + montaje básico).
+
+Mini-portfolio con AR: mostrar muestras en AR via cámara (más avanzado).
+
+Skill validation micro-tests: pequeñas pruebas de 1-2 minutos generadas por IA para comprobar conocimiento y añadir badge al CV.
+
+Asistente de redacción por voz: “Habla y tu CV se escribe” con comandos (p.ej. “agrega experiencia en Flutter” → NLP lo parsea).
+
+8) Clasificación final (priorizada)
+🔧 Mejoras técnicas esenciales
+
+Portar toda la lógica del backend/proxy a Dart (Dart Frog / Cloud Run con Dart) o asegurar que el backend en Node sea solo un proxy temporal y plan de migración a Dart.
+
+Implementar ApiService y UploadService en Dart.
+
+Añadir autenticación segura y almacenamiento de tokens (flutter_secure_storage).
+
+Hooks/Providers para estado (Riverpod/Provider).
+
+Subida de PDF y fotos con progreso (Dio).
+
+🚀 Innovaciones con IA
+
+Generador de CV con IA (proxy en Dart) — botón “Autogenerar CV”.
+
+Revisión automática de CV con sugerencias accionables.
+
+Entrevistas simuladas con TTS + grabación + evaluación IA.
+
+Generación de portafolios visuales y exportable a PDF.
+
+🎨 Mejoras visuales/UX
+
+Material 3 + animaciones (lottie, rive, flutter_animate).
+
+UI de entrevista tipo chat con microinteracciones y TTS.
+
+Indicadores de progreso y resultados visuales (badges, charts).
+
+Dictado contextual para formularios largos.
+
+💡 Ideas locas pero posibles
+
+Scoring de “confianza vocal” con tflite + IA.
+
+Modo entrevista adaptativo que aprende del usuario.
+
+CV en video automático.
+
+Micro-tests de validación de habilidades generados dinámicamente.

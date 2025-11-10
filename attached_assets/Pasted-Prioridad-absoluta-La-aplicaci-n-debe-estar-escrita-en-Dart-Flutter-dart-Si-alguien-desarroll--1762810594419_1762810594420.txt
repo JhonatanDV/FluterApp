@@ -1,0 +1,60 @@
+Prioridad absoluta
+
+La aplicación debe estar escrita en Dart/Flutter (.dart).
+Si alguien desarrolló funciones en Node, debemos portarlas o reemplazarlas por implementaciones en Dart (o usar un servicio serverless escrito también en Dart) — nada de lógica principal en Node. Esto asegura coherencia, despliegue en Replit con Flutter y control total sobre la app móvil/nativa.
+
+1) Debilidades técnicas actuales (qué revisar/solucionar primero)
+
+Lógica del backend o helpers claves implementados en Node en vez de Dart → riesgo de fragmentación del stack.
+
+Falta de IA: no hay endpoints o servicios que generen/revisen CVs desde Flutter.
+
+No hay soporte de audio/voz (grabación, transcripción, TTS).
+
+Subida/gestión de archivos (PDF/fotos) no implementada en Dart o insegura.
+
+Estado y arquitectura: sin patrón claro (Riverpod/Provider/Bloc) puede generar leaks y mala UX.
+
+UX no optimizada para mobile: formularios largos sin dictado, tiempo de espera sin feedback, etc.
+
+Llaves de API (OpenAI/Gemini) posiblemente expuestas si se llaman directamente desde cliente sin proxy seguro.
+
+2) Recomendación de alto nivel
+
+Mantener TODO el frontend + lógica del cliente en Dart.
+
+Si usas APIs con clave secreta (Gemini/OpenAI), no embebas la clave en la app. Opciones:
+
+Proxy serverless — preferiblemente en Dart (Dart Frog / Cloud Run con imagen Dart).
+
+Replit Secrets + Cloud Function que ejecute código Dart (si Replit soporta).
+
+Si necesitas rapidez, crear funciones en plataforma serverless pero exponer solo un endpoint seguro; sin embargo, priorizaría portar a Dart.
+
+Arquitectura recomendada: ApiService (http) + State management (Riverpod o Provider) + storage seguro (flutter_secure_storage) para tokens.
+
+3) Paquetes Flutter recomendados
+
+http — llamadas HTTP
+
+dio — HTTP avanzado / uploads con progreso
+
+provider o flutter_riverpod — state management
+
+flutter_secure_storage — guardar tokens
+
+speech_to_text — reconocimiento de voz (dictado)
+
+flutter_sound o record — grabación de audio
+
+flutter_tts — text-to-speech (retroalimentación por voz)
+
+camera & image_picker — video/fotos
+
+lottie, rive, flutter_animate — UI y microinteracciones
+
+tflite_flutter — inferencia local (si quieres modelos on-device)
+
+file_picker — seleccionar PDFs
+
+path_provider — manejo local de archivos
