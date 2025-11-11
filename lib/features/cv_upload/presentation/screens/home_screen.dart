@@ -39,6 +39,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
               file.bytes!,
               file.name,
             );
+        if (mounted) {
+          context.go('/interview');
+        }
       }
     } catch (e) {
       if (mounted) {
@@ -67,6 +70,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
     setState(() {
       _showTextInput = false;
     });
+
+    if (mounted) {
+      context.go('/interview');
+    }
   }
 
   @override
@@ -126,11 +133,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
       );
     }
 
-    if (cvState.currentCV != null) {
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        context.go('/interview');
-      });
-    }
+
 
     return Scaffold(
       appBar: AppBar(
@@ -326,6 +329,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                             label: const Text('Trivia Challenge'),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: Colors.purple,
+                              foregroundColor: Colors.white,
+                              padding: buttonPadding,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 16),
+                          ElevatedButton.icon(
+                            onPressed: () => context.go('/generate-cv'),
+                            icon: const Icon(Icons.create),
+                            label: const Text('Generate CV'),
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: Colors.green,
                               foregroundColor: Colors.white,
                               padding: buttonPadding,
                               shape: RoundedRectangleBorder(

@@ -92,7 +92,11 @@ class _EvaluationScreenState extends ConsumerState<EvaluationScreen> {
         title: const Text('Interview Evaluation'),
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.go('/'),
+          onPressed: () {
+            ref.read(interviewProvider.notifier).resetInterview();
+            ref.read(evaluationProvider.notifier).state = const EvaluationState();
+            context.go('/');
+          },
         ),
       ),
       body: SingleChildScrollView(

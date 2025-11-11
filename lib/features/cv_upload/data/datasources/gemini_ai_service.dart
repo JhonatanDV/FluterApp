@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'package:google_generative_ai/google_generative_ai.dart';
 import 'package:interview_ai/core/constants/app_constants.dart';
 
@@ -70,69 +71,143 @@ Format your response as JSON with keys: skills, experiences, level
   
   Future<List<Map<String, dynamic>>> generateInterviewQuestions(String cvText) async {
     final sessionId = DateTime.now().millisecondsSinceEpoch.toString();
+
+    // Extract key information from CV for better prompts
+    final skills = _extractSkillsFromCV(cvText);
+    final experience = _extractExperienceFromCV(cvText);
+
     final prompt = '''
-Basado en este currículum/CV, genera exactamente ${AppConstants.questionsPerInterview} preguntas de entrevista personalizadas en ESPAÑOL:
+INSTRUCCIONES CRÍTICAS:
+- Responde ÚNICAMENTE con un array JSON válido
+- NO agregues texto antes o después del JSON
+- NO uses comillas invertidas o bloques de código
+- El JSON debe ser parseable inmediatamente
 
-$cvText
+Basado en este CV: "$cvText"
 
-Reglas:
-- Las preguntas deben ser relevantes para las habilidades y experiencia del candidato
-- Mezcla de preguntas técnicas y conductuales (algunas de opción múltiple, algunas de texto)
-- Dificultad apropiada basada en su nivel de experiencia
-- Para preguntas de opción múltiple, proporciona 4 opciones con una respuesta correcta
-- Sé específico y evita preguntas genéricas
-- TODAS las preguntas y respuestas deben estar en ESPAÑOL
-- IMPORTANTE: Haz las preguntas VARIADAS y ÚNICAS para esta sesión (ID: $sessionId)
-- Incluye elementos específicos del CV del candidato
-- Evita preguntas repetitivas o genéricas
+Habilidades detectadas: ${skills.join(', ')}
+Experiencia: $experience
 
-Formato como arreglo JSON de objetos:
+Genera exactamente ${AppConstants.questionsPerInterview} preguntas de entrevista ÚNICAS y PERSONALIZADAS:
+
 [
   {
     "type": "text",
-    "question": "Texto de la pregunta aquí"
+    "question": "Pregunta técnica/comportamental específica basada en el CV del candidato"
   },
   {
     "type": "multiple_choice",
-    "question": "Texto de la pregunta aquí",
-    "options": ["Opción A", "Opción B", "Opción C", "Opción D"],
-    "correct_answer": "Opción A"
+    "question": "Pregunta de opción múltiple técnica específica del CV",
+    "options": ["Opción A correcta", "Opción B", "Opción C", "Opción D"],
+    "correct_answer": "Opción A correcta"
   }
 ]
 
-Genera 3 preguntas de texto y 2 preguntas de opción múltiple.
+REGLAS:
+- 3 preguntas de texto, 2 de opción múltiple
+- Preguntas en ESPAÑOL
+- Referencia específica al contenido del CV
+- Sesión única: $sessionId
+- Evita preguntas genéricas
 ''';
 
     try {
       final response = await _model.generateContent([Content.text(prompt)]);
       final text = response.text ?? '';
 
-      // Try to parse JSON response
-      try {
-        final jsonStart = text.indexOf('[');
-        final jsonEnd = text.lastIndexOf(']') + 1;
-        if (jsonStart != -1 && jsonEnd > jsonStart) {
-          final jsonString = text.substring(jsonStart, jsonEnd);
-          // In production, use json.decode
-          final parsed = _parseQuestionsJson(jsonString);
-          if (parsed != null && parsed.length >= AppConstants.questionsPerInterview) {
-            return parsed.take(AppConstants.questionsPerInterview).toList();
-          }
+      // Enhanced JSON extraction
+      final jsonString = _extractJsonFromResponse(text);
+      if (jsonString != null) {
+        final parsed = json.decode(jsonString) as List<dynamic>;
+        final questions = parsed.map((item) => item as Map<String, dynamic>).toList();
+
+        // Validate structure
+        if (questions.length >= AppConstants.questionsPerInterview &&
+            questions.every((q) => q.containsKey('type') && q.containsKey('question'))) {
+          return questions.take(AppConstants.questionsPerInterview).toList();
         }
-      } catch (e) {
-        // Fall back to text parsing
       }
 
-      // Fallback: Generate basic questions
-      return _fallbackQuestions(cvText);
+      // If parsing fails, try with a more structured prompt
+      final structuredPrompt = '''
+CV: $cvText
+
+Genera JSON:
+{
+  "questions": [
+    {"type": "text", "question": "¿Pregunta específica del CV?"},
+    {"type": "multiple_choice", "question": "¿Pregunta MC?", "options": ["A","B","C","D"], "correct_answer": "A"}
+  ]
+}
+''';
+
+      final retryResponse = await _model.generateContent([Content.text(structuredPrompt)]);
+      final retryText = retryResponse.text ?? '';
+
+      final retryJson = _extractJsonFromResponse(retryText);
+      if (retryJson != null) {
+        final parsed = json.decode(retryJson) as Map<String, dynamic>;
+        if (parsed.containsKey('questions')) {
+          final questions = (parsed['questions'] as List<dynamic>).map((item) => item as Map<String, dynamic>).toList();
+          if (questions.length >= AppConstants.questionsPerInterview) {
+            return questions.take(AppConstants.questionsPerInterview).toList();
+          }
+        }
+      }
+
+      throw Exception('AI failed to generate valid JSON questions. Response: $text');
     } catch (e) {
-      // Handle quota exceeded or other API errors
-      if (e.toString().contains('429') || e.toString().contains('quota') || e.toString().contains('exceeded') || e.toString().contains('Too Many Requests')) {
-        // Fallback: Basic questions without AI
-        return _fallbackQuestions(cvText);
+      if (e.toString().contains('429') || e.toString().contains('quota')) {
+        await Future.delayed(const Duration(seconds: 10));
+        return generateInterviewQuestions(cvText); // Retry with longer delay
       }
       rethrow;
     }
+  }
+
+  String? _extractJsonFromResponse(String response) {
+    // Remove markdown code blocks
+    var cleaned = response.replaceAll('```json', '').replaceAll('```', '').trim();
+
+    // Find JSON array
+    final arrayStart = cleaned.indexOf('[');
+    final arrayEnd = cleaned.lastIndexOf(']') + 1;
+    if (arrayStart != -1 && arrayEnd > arrayStart) {
+      return cleaned.substring(arrayStart, arrayEnd);
+    }
+
+    // Try to find JSON object
+    final objectStart = cleaned.indexOf('{');
+    final objectEnd = cleaned.lastIndexOf('}') + 1;
+    if (objectStart != -1 && objectEnd > objectStart) {
+      return cleaned.substring(objectStart, objectEnd);
+    }
+
+    return null;
+  }
+
+  List<String> _extractSkillsFromCV(String cvText) {
+    final text = cvText.toLowerCase();
+    final skills = <String>[];
+
+    if (text.contains('flutter') || text.contains('dart')) skills.add('Flutter/Dart');
+    if (text.contains('react') || text.contains('javascript') || text.contains('js')) skills.add('JavaScript/React');
+    if (text.contains('python')) skills.add('Python');
+    if (text.contains('java')) skills.add('Java');
+    if (text.contains('firebase') || text.contains('supabase') || text.contains('backend')) skills.add('Backend');
+    if (text.contains('git')) skills.add('Git');
+    if (text.contains('docker')) skills.add('Docker');
+    if (text.contains('aws') || text.contains('cloud')) skills.add('Cloud');
+
+    return skills.isNotEmpty ? skills : ['Desarrollo de software'];
+  }
+
+  String _extractExperienceFromCV(String cvText) {
+    final text = cvText.toLowerCase();
+    if (text.contains('senior') || text.contains('lead') || text.contains('5+') || text.contains('6+')) return 'Senior';
+    if (text.contains('mid') || text.contains('3+') || text.contains('4+')) return 'Mid-level';
+    if (text.contains('junior') || text.contains('1+') || text.contains('2+')) return 'Junior';
+    return 'General';
   }
 
   List<Map<String, dynamic>> _fallbackQuestions(String cvText) {
@@ -248,10 +323,7 @@ Genera 3 preguntas de texto y 2 preguntas de opción múltiple.
     return questions.take(AppConstants.questionsPerInterview).toList();
   }
 
-  List<Map<String, dynamic>>? _parseQuestionsJson(String jsonString) {
-    // Placeholder for JSON parsing - in production use proper JSON library
-    return null;
-  }
+
   
   Future<List<Map<String, dynamic>>> generateTriviaQuestions(String category, int count) async {
     final sessionId = DateTime.now().millisecondsSinceEpoch.toString();
@@ -294,9 +366,10 @@ Genera preguntas específicas para la categoría "$category".
         final jsonEnd = text.lastIndexOf(']') + 1;
         if (jsonStart != -1 && jsonEnd > jsonStart) {
           final jsonString = text.substring(jsonStart, jsonEnd);
-          final parsed = _parseTriviaJson(jsonString);
-          if (parsed != null && parsed.length >= count) {
-            return parsed.take(count).toList();
+          final parsed = json.decode(jsonString) as List<dynamic>;
+          final questions = parsed.map((item) => item as Map<String, dynamic>).toList();
+          if (questions.length >= count) {
+            return questions.take(count).toList();
           }
         }
       } catch (e) {
@@ -474,10 +547,7 @@ Genera preguntas específicas para la categoría "$category".
     return questions.take(count).toList();
   }
 
-  List<Map<String, dynamic>>? _parseTriviaJson(String jsonString) {
-    // Placeholder for JSON parsing - in production use proper JSON library
-    return null;
-  }
+
 
   Future<String> evaluateResponse(String question, String userResponse) async {
     final prompt = '''
@@ -561,39 +631,38 @@ IMPORTANT: Make the score reflect real interview performance - most people don't
       final response = await _model.generateContent([Content.text(prompt)]);
       final text = response.text ?? '';
 
-    // Try to parse the JSON response from AI
-    try {
-      // Extract JSON from the response (AI might add extra text)
-      final jsonStart = text.indexOf('{');
-      final jsonEnd = text.lastIndexOf('}') + 1;
-      if (jsonStart != -1 && jsonEnd > jsonStart) {
-        final jsonString = text.substring(jsonStart, jsonEnd);
-        // Simple JSON parsing (in real app, use json.decode)
-        final parsed = _parseSimpleJson(jsonString);
-        if (parsed != null && parsed['score'] != null) {
-          // Ensure score is realistic - if AI gives high score for poor responses, override
-          double aiScore = (parsed['score'] as num).toDouble();
-          final hasPoorResponses = userResponses.any((r) =>
-            r.toLowerCase().trim() == 'i don\'t know' ||
-            r.toLowerCase().contains('no idea') ||
-            r.length < 15
-          );
+      // Try to parse the JSON response from AI
+      try {
+        // Extract JSON from the response (AI might add extra text)
+        final jsonStart = text.indexOf('{');
+        final jsonEnd = text.lastIndexOf('}') + 1;
+        if (jsonStart != -1 && jsonEnd > jsonStart) {
+          final jsonString = text.substring(jsonStart, jsonEnd);
+          final parsed = json.decode(jsonString) as Map<String, dynamic>;
+          if (parsed['score'] != null) {
+            // Ensure score is realistic - if AI gives high score for poor responses, override
+            double aiScore = (parsed['score'] as num).toDouble();
+            final hasPoorResponses = userResponses.any((r) =>
+              r.toLowerCase().trim() == 'i don\'t know' ||
+              r.toLowerCase().contains('no idea') ||
+              r.length < 15
+            );
 
-          if (hasPoorResponses && aiScore > 50) {
-            aiScore = 35.0; // Override unrealistic high scores
+            if (hasPoorResponses && aiScore > 50) {
+              aiScore = 35.0; // Override unrealistic high scores
+            }
+
+            return {
+              ...parsed,
+              'score': aiScore,
+            };
           }
-
-          return {
-            ...parsed,
-            'score': aiScore,
-          };
         }
-      }
       } catch (e) {
         // Fall back to fallback if parsing fails
       }
 
-      // Enhanced Fallback: Generate a more realistic evaluation based on response quality
+      // If AI failed, use fallback
       return _fallbackFinalEvaluation(userResponses);
     } catch (e) {
       // Handle quota exceeded or other API errors
@@ -603,6 +672,7 @@ IMPORTANT: Make the score reflect real interview performance - most people don't
         try {
           final response = await _model.generateContent([Content.text(prompt)]);
           final text = response.text ?? '';
+
           // Try to parse the JSON response from AI
           try {
             // Extract JSON from the response (AI might add extra text)
@@ -610,9 +680,8 @@ IMPORTANT: Make the score reflect real interview performance - most people don't
             final jsonEnd = text.lastIndexOf('}') + 1;
             if (jsonStart != -1 && jsonEnd > jsonStart) {
               final jsonString = text.substring(jsonStart, jsonEnd);
-              // Simple JSON parsing (in real app, use json.decode)
-              final parsed = _parseSimpleJson(jsonString);
-              if (parsed != null && parsed['score'] != null) {
+              final parsed = json.decode(jsonString) as Map<String, dynamic>;
+              if (parsed['score'] != null) {
                 // Ensure score is realistic - if AI gives high score for poor responses, override
                 double aiScore = (parsed['score'] as num).toDouble();
                 final hasPoorResponses = userResponses.any((r) =>
@@ -634,6 +703,7 @@ IMPORTANT: Make the score reflect real interview performance - most people don't
           } catch (retryError) {
             // Fall back to fallback if parsing fails
           }
+
           return _fallbackFinalEvaluation(userResponses);
         } catch (retryError) {
           // If retry fails, use fallback
@@ -760,14 +830,25 @@ IMPORTANT: Make the score reflect real interview performance - most people don't
     };
   }
 
-  Map<String, dynamic>? _parseSimpleJson(String jsonString) {
-    // Very basic JSON parser for this demo - in production use proper JSON parsing
+  Future<String> generateContent(String prompt) async {
     try {
-      final cleaned = jsonString.replaceAll('\n', '').replaceAll('\r', '');
-      // This is a placeholder - real implementation would use json.decode
-      return null; // For now, return null to use fallback
+      final response = await _model.generateContent([Content.text(prompt)]);
+      return response.text ?? '';
     } catch (e) {
-      return null;
+      // Handle quota exceeded or other API errors
+      if (e.toString().contains('429') || e.toString().contains('quota') || e.toString().contains('exceeded') || e.toString().contains('Too Many Requests')) {
+        // Retry with exponential backoff
+        await Future.delayed(const Duration(seconds: 2));
+        try {
+          final response = await _model.generateContent([Content.text(prompt)]);
+          return response.text ?? '';
+        } catch (retryError) {
+          // If retry fails, use fallback
+          return 'Error generating content. Please try again later.';
+        }
+      }
+      rethrow;
     }
   }
+
 }

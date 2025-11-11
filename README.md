@@ -54,23 +54,34 @@ lib/
 - Flutter SDK 3.32.0 or higher
 - Dart SDK 3.8.0 or higher
 - Google Gemini API Key (free from [Google AI Studio](https://makersuite.google.com/app/apikey))
+- Supabase account and project (for cloud features)
 
 ### Steps
 
 1. **Clone or download this project**
 
-2. **Install dependencies**
+2. **Configure environment variables**
    ```bash
-   cd interview_ai
+   cp .env.example .env
+   ```
+   Edit `.env` and add your actual API keys:
+   ```
+   GEMINI_API_KEY=your_actual_gemini_api_key
+   SUPABASE_URL=your_supabase_project_url
+   SUPABASE_ANON_KEY=your_supabase_anon_key
+   ```
+
+3. **Install dependencies**
+   ```bash
    flutter pub get
    ```
 
-3. **Generate Hive adapters** (already done, but if needed)
+4. **Generate Hive adapters** (already done, but if needed)
    ```bash
    flutter pub run build_runner build --delete-conflicting-outputs
    ```
 
-4. **Run the application**
+5. **Run the application**
 
    **For Web:**
    ```bash

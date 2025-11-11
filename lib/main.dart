@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:go_router/go_router.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:interview_ai/core/constants/app_constants.dart';
 import 'package:interview_ai/core/providers/app_providers.dart';
 import 'package:interview_ai/core/providers/language_provider.dart';
@@ -12,6 +13,7 @@ import 'package:interview_ai/features/interview/presentation/providers/interview
 import 'package:interview_ai/features/evaluation/presentation/providers/evaluation_provider.dart';
 import 'package:interview_ai/features/auth/presentation/screens/login_screen.dart';
 import 'package:interview_ai/features/cv_upload/presentation/screens/home_screen.dart';
+import 'package:interview_ai/features/cv_upload/presentation/screens/generate_cv_screen.dart';
 import 'package:interview_ai/features/evaluation/presentation/screens/evaluation_screen.dart';
 import 'package:interview_ai/features/interview/presentation/screens/interview_chat_screen.dart';
 import 'package:interview_ai/features/interview_history/presentation/screens/interview_history_screen.dart';
@@ -21,6 +23,9 @@ import 'package:interview_ai/l10n/app_localizations.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Load environment variables from assets
+  await dotenv.load(fileName: ".env");
 
   await Supabase.initialize(
     url: AppConstants.supabaseUrl,
@@ -81,6 +86,10 @@ class MyApp extends ConsumerWidget {
           builder: (context, state) => const HomeScreen(),
         ),
         GoRoute(
+          path: '/generate-cv',
+          builder: (context, state) => const GenerateCVScreen(),
+        ),
+        GoRoute(
           path: '/interview',
           builder: (context, state) => const InterviewChatScreen(),
         ),
@@ -104,6 +113,7 @@ class MyApp extends ConsumerWidget {
     );
 
     return MaterialApp.router(
+      key: ValueKey(locale.languageCode),
       title: 'InterviewAI',
       debugShowCheckedModeBanner: false,
       locale: locale,

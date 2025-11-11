@@ -5,6 +5,7 @@ import 'package:interview_ai/core/providers/app_providers.dart';
 import 'package:interview_ai/core/providers/language_provider.dart';
 import 'package:interview_ai/core/providers/theme_provider.dart';
 import 'package:interview_ai/features/auth/presentation/providers/auth_provider.dart';
+import 'package:interview_ai/l10n/app_localizations.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -18,6 +19,17 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
   bool _voiceEnabled = true;
   String _selectedLanguage = 'es'; // Default to Spanish
 
+  String _getThemeDisplayText(ThemeMode mode) {
+    switch (mode) {
+      case ThemeMode.light:
+        return 'Light theme';
+      case ThemeMode.dark:
+        return 'Dark theme';
+      case ThemeMode.system:
+        return 'Follow system';
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final currentUser = ref.watch(currentUserProvider);
@@ -28,6 +40,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     final isSmallScreen = screenSize.width < 600;
     final isMediumScreen = screenSize.width >= 600 && screenSize.width < 1200;
     final isLargeScreen = screenSize.width >= 1200;
+    final localizations = AppLocalizations.of(context)!;
 
     // Responsive values
     final horizontalPadding = isSmallScreen ? 16.0 : isMediumScreen ? 24.0 : 32.0;
@@ -42,7 +55,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Settings'),
+        title: Text(localizations.settings),
         centerTitle: true,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
@@ -73,7 +86,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Profile',
+                    'Profile', // TODO: Add to localizations
                     style: TextStyle(
                       fontSize: titleFontSize,
                       fontWeight: FontWeight.bold,
@@ -142,7 +155,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'Preferences',
+                    'Preferences', // TODO: Add to localizations
                     style: TextStyle(
                       fontSize: titleFontSize,
                       fontWeight: FontWeight.bold,
@@ -150,8 +163,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   const SizedBox(height: 16),
                   SwitchListTile(
-                    title: const Text('Enable Notifications'),
-                    subtitle: const Text('Receive interview reminders and updates'),
+                    title: const Text('Enable Notifications'), // TODO: Add to localizations
+                    subtitle: const Text('Receive interview reminders and updates'), // TODO: Add to localizations
                     value: _notificationsEnabled,
                     onChanged: (value) {
                       setState(() {
@@ -161,8 +174,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                   ),
                   const Divider(),
                   SwitchListTile(
-                    title: const Text('Voice Input/Output'),
-                    subtitle: const Text('Enable speech recognition and text-to-speech'),
+                    title: const Text('Voice Input/Output'), // TODO: Add to localizations
+                    subtitle: const Text('Enable speech recognition and text-to-speech'), // TODO: Add to localizations
                     value: _voiceEnabled,
                     onChanged: (value) {
                       setState(() {
@@ -171,16 +184,48 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                     },
                   ),
                   const Divider(),
-                  SwitchListTile(
-                    title: const Text('Dark Mode'),
-                    subtitle: const Text('Switch between light and dark theme'),
-                    value: isDarkMode,
-                    onChanged: (value) {
-                      ref.read(themeProvider.notifier).toggleTheme();
-                    },
-                    secondary: Icon(
-                      isDarkMode ? Icons.dark_mode : Icons.light_mode,
-                      color: Theme.of(context).primaryColor,
+                  ListTile(
+                    title: const Text('Theme'), // TODO: Add to localizations
+                    subtitle: Text(_getThemeDisplayText(themeMode)), // TODO: Add to localizations
+                    trailing: DropdownButton<ThemeMode>(
+                      value: themeMode,
+                      items: const [
+                        DropdownMenuItem(
+                          value: ThemeMode.light,
+                          child: Row(
+                            children: [
+                              Icon(Icons.light_mode, size: 20),
+                              SizedBox(width: 8),
+                              Text('Light'), // TODO: Add to localizations
+                            ],
+                          ),
+                        ),
+                        DropdownMenuItem(
+                          value: ThemeMode.dark,
+                          child: Row(
+                            children: [
+                              Icon(Icons.dark_mode, size: 20),
+                              SizedBox(width: 8),
+                              Text('Dark'), // TODO: Add to localizations
+                            ],
+                          ),
+                        ),
+                        DropdownMenuItem(
+                          value: ThemeMode.system,
+                          child: Row(
+                            children: [
+                              Icon(Icons.settings_system_daydream, size: 20),
+                              SizedBox(width: 8),
+                              Text('System'), // TODO: Add to localizations
+                            ],
+                          ),
+                        ),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) {
+                          ref.read(themeProvider.notifier).setTheme(value);
+                        }
+                      },
                     ),
                   ),
                   const Divider(),

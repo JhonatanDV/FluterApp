@@ -150,7 +150,10 @@ class _InterviewChatScreenState extends ConsumerState<InterviewChatScreen> {
         centerTitle: true,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back),
-          onPressed: () => context.go('/'),
+          onPressed: () {
+            ref.read(interviewProvider.notifier).resetInterview();
+            context.go('/');
+          },
         ),
         flexibleSpace: Container(
           decoration: const BoxDecoration(
